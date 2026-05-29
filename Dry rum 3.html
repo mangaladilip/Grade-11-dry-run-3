@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: 'Outfit', sans-serif; background: #f2f1e8; padding: 20px; display: flex; flex-direction: column; height: 95vh; margin: 0; font-size: 26px; }
+        .top-panel { height: 30%; overflow-y: auto; background: #1e1e2e; color: #fff; padding: 15px; font-family: 'Courier New', monospace; border-radius: 8px; margin-bottom: 10px; }
+        .bottom-panel { height: 50%; overflow-y: auto; background: white; border: 1px solid #ddd; }
+        .active-line { border-left: 4px solid #724b9e; background: #f0eaf9 !important; color: #333; }
+        table { width: 100%; border-collapse: collapse; font-size: 22px; }
+        th { background: #724b9e; color: white; padding: 10px; }
+        td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        .error-row { background: #fdf0f3; border: 2px solid red; }
+        .controls { margin-top: 10px; padding: 10px; border-top: 2px solid #724b9e; }
+        button { font-size: 26px; background: #e8d227; border: none; padding: 10px 20px; cursor: pointer; font-weight: bold; }
+        #correction { display: none; margin-top: 10px; padding: 15px; background: #eaf5ec; border: 1px solid #c2e2c8; }
+    </style>
+</head>
+<body>
+
+<div class="top-panel" id="code">
+    <div id="line1">1: total = 0</div>
+    <div id="line2">2: for i in range(1, 5):</div>
+    <div id="line3">3: &nbsp;&nbsp;&nbsp;&nbsp;total = i</div>
+    <div id="line4">4: print("Sum:", total)</div>
+</div>
+
+<div class="bottom-panel">
+    <table id="dryRunTable">
+        <thead><tr><th>Iter</th><th>i</th><th>total(before)</th><th>total(after)</th></tr></thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+</div>
+
+<div class="controls">
+    <button type="button" onclick="init()">Initialise</button>
+    <button type="button" onclick="stepThrough()">Next step</button>
+    <button type="button" id="showCorrBtn" style="display:none;" onclick="document.getElementById('correction').style.display='block'">Show correction</button>
+</div>
+
+<div id="correction">
+    <h3>Correction:</h3>
+    <p>1. Change <code>range(1, 5)</code> to <code>range(1, 6)</code> to include 5.<br>
+       2. Change <code>total = i</code> to <code>total += i</code> to accumulate the sum.</p>
+</div>
+
+<script>
+    let stepCount = 0; // 0=init, 1=loop check, 2=assignment, 3=finish
+    let iter = 0;
+    let total = 0;
+    let rangeVals = [1, 2, 3, 4]; // range(1, 5)
+
+    function init() {
+        stepCount = 0; iter = 0; total = 0;
+        document.getElementById('tableBody').innerHTML = '';
+        document.getElementById('showCorrBtn').style.display = 'none';
+        document.getElementById('correction').style.display = 'none';
+        highlight(1);
+    }
+
+    function highlight(line) {
+        document.querySelectorAll('.top-panel div').forEach(el => el.classList.remove('active-line'));
+        if (line) document.getElementById('line' + line).classList.add('active-line');
+    }
+
+    function stepThrough() {
+        let tbody = document.getElementById('tableBody');
+
+        if (stepCount === 0) {
+            highlight(2);
+            stepCount = 1;
+        } else if (stepCount === 1) { // Loop Check
+            if (iter < rangeVals.length) {
+                iter++;
+                tbody.innerHTML += `<tr><td>${iter}</td><td>${rangeVals[iter-1]}</td><td>${total}</td><td>-</td></tr>`;
+                highlight(3);
+                stepCount = 2;
+            } else {
+                tbody.innerHTML += `<tr class="error-row"><td>-</td><td>5</td><td>Out of range</td><td>-</td></tr>`;
+                highlight(4);
+                document.getElementById('showCorrBtn').style.display = 'inline-block';
+                stepCount = 99;
+            }
+        } else if (stepCount === 2) { // Assignment Error
+            let row = tbody.lastElementChild;
+            let i = rangeVals[iter-1];
+            total = i; // The error: replacing instead of adding
+            row.cells[3].innerText = total;
+            highlight(2);
+            stepCount = 1;
+        }
+    }
+</script>
+</body>
+</html>
